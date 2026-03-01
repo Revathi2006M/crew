@@ -1,0 +1,24 @@
+{
+  "name": "network-intrusion-detection-system",
+  "version": "1.0.0",
+  "description": "AI-powered Network Intrusion Detection System with real-time monitoring",
+  "main": "server/app.py",
+  "scripts": {
+    "start": "cd server && python app.py",
+    "dev": "concurrently \"cd server && python app.py\" \"cd client && npm start\"",
+    "install-all": "cd server && pip install -r requirements.txt && cd ../client && npm install",
+    "build": "cd client && npm run build"
+  },
+  "keywords": [
+    "network",
+    "security",
+    "intrusion-detection",
+    "ai",
+    "cybersecurity"
+  ],
+  "author": "AI Assistant",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}

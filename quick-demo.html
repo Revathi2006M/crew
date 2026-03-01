@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NIDS - Live Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: white;
+            overflow-x: hidden;
+            display: flex;
+        }
+        
+        /* Sidebar */
+        .sidebar {
+            width: 220px;
+            background: rgba(20, 20, 40, 0.9);
+            backdrop-filter: blur(10px);
+            padding: 30px 20px;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+        }
+        
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 40px;
+        }
+        
+        .sidebar-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+        
+        .sidebar-header h1 {
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+        
+        .sidebar-header p {
+            font-size: 0.7rem;
+            opacity: 0.6;
+            color: #999;
+        }
+        
+        .nav-item {
+            padding: 15px 15px;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #aaa;
+            font-size: 0.95rem;
+        }
+        
+        .nav-item:hover {
+            background: rgba(102, 126, 234, 0.2);
+            color: #fff;
+        }
+        
+        .nav-item.active {
+            background: rgba(102, 126, 234, 0.3);
+            color: #fff;
+            border-left: 3px solid #667eea;
+        }
+        
+        /* Main Content */
+        .main-content {
+            margin-left: 220px;
+            flex: 1;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 30px 0;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.8;
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(102, 126, 234, 0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+            border: 1px solid rgba(102, 126, 234, 0.3);
+        }
+
+        .status-item {
+            text-align: center;
+        }
+
+        .status-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .status-label {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .main-panel {
+            background: rgba(102, 126, 234, 0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 25px;
+            border: 1px solid rgba(102, 126, 234, 0.3);
+        }
+
+        .side-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .panel {
+            background: rgba(102, 126, 234, 0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid rgba(102, 126, 234, 0.3);
+        }
+
+        .panel h3 {
+            margin-bottom: 15px;
+            color: #667eea;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .packet-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            animation: slideIn 0.5s ease-out;
+        }
+
+        .packet-item:last-child {
+            border-bottom: none;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .packet-info {
+            flex: 1;
+        }
+
+        .packet-source {
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+
+        .packet-details {
+            font-size: 0.8rem;
+            opacity: 0.7;
+        }
+
+        .risk-badge {
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-left: 10px;
+        }
+
+        .risk-low { background: rgba(46, 213, 115, 0.2); color: #2ed573; }
+        .risk-medium { background: rgba(255, 165, 2, 0.2); color: #ffa502; }
+        .risk-high { background: rgba(255, 71, 87, 0.2); color: #ff4757; }
+
+        .threat-badge {
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-left: 10px;
+        }
+
+        .threat-normal { background: rgba(46, 213, 115, 0.2); color: #2ed573; }
+        .threat-ddos { background: rgba(255, 71, 87, 0.2); color: #ff4757; }
+        .threat-scan { background: rgba(255, 165, 2, 0.2); color: #ffa502; }
+        .threat-malware { background: rgba(255, 56, 56, 0.2); color: #ff3838; }
+        .threat-brute { background: rgba(255, 107, 53, 0.2); color: #ff6b35; }
+        .threat-exfil { background: rgba(255, 23, 68, 0.2); color: #ff1744; }
+
+        .chart-container {
+            height: 200px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 15px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .chart-line {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, #00d4ff, #ff6b6b);
+            animation: chartPulse 2s infinite;
+        }
+
+        @keyframes chartPulse {
+            0%, 100% { opacity: 1; transform: scaleY(1); }
+            50% { opacity: 0.7; transform: scaleY(3); }
+        }
+
+        .alert-item {
+            padding: 12px;
+            background: rgba(255, 71, 87, 0.1);
+            border: 1px solid rgba(255, 71, 87, 0.3);
+            border-radius: 10px;
+            margin-bottom: 10px;
+            animation: alertPulse 1s infinite;
+        }
+
+        @keyframes alertPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .alert-title {
+            font-weight: 600;
+            color: #ff4757;
+            margin-bottom: 5px;
+        }
+
+        .alert-details {
+            font-size: 0.8rem;
+            opacity: 0.8;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: rgba(102, 126, 234, 0.2);
+            color: #667eea;
+            border: 1px solid #667eea;
+        }
+
+        .btn-primary:hover {
+            background: rgba(102, 126, 234, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background: rgba(255, 71, 87, 0.2);
+            color: #ff4757;
+            border: 1px solid #ff4757;
+        }
+
+        .btn-danger:hover {
+            background: rgba(255, 71, 87, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: relative;
+                margin-bottom: 20px;
+            }
+            .main-content {
+                margin-left: 0;
+            }
+            body {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar Navigation -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-icon">🛡️</div>
+            <div>
+                <h1>Agent Shield</h1>
+                <p>Agentic NIDS</p>
+            </div>
+        </div>
+        
+        <div class="nav-item">
+            <span>📊</span> Dashboard
+        </div>
+        <div class="nav-item">
+            <span>🤖</span> Agentic AI IDS
+        </div>
+        <div class="nav-item">
+            <span>📡</span> Network Logs
+        </div>
+        <div class="nav-item">
+            <span>🚨</span> Security Alerts
+        </div>
+        <div class="nav-item active">
+            <span>ℹ️</span> Demo
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <div class="container">
+            <div class="header">
+                <h1>🛡️ Live Demo - NIDS</h1>
+                <p>Real-Time AI-Powered Threat Detection</p>
+            </div>
+
+        <div class="status-bar">
+            <div class="status-item">
+                <div class="status-value pulse" id="packetCount">0</div>
+                <div class="status-label">Packets Monitored</div>
+            </div>
+            <div class="status-item">
+                <div class="status-value pulse" id="threatCount">0</div>
+                <div class="status-label">Threats Detected</div>
+            </div>
+            <div class="status-item">
+                <div class="status-value pulse" id="riskScore">0</div>
+                <div class="status-label">Avg Risk Score</div>
+            </div>
+            <div class="status-item">
+                <div class="status-value" style="color: #2ed573;">🟢</div>
+                <div class="status-label">System Status</div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-primary" onclick="startMonitoring()">▶️ Start Monitoring</button>
+            <button class="btn btn-danger" onclick="stopMonitoring()">⏹️ Stop Monitoring</button>
+            <button class="btn btn-primary" onclick="clearData()">🗑️ Clear Data</button>
+        </div>
+
+        <div class="dashboard-grid">
+            <div class="main-panel">
+                <h3>📊 Real-time Network Activity</h3>
+                <div id="packetFeed" style="max-height: 400px; overflow-y: auto;">
+                    <div style="text-align: center; padding: 40px; opacity: 0.7;">
+                        Click "Start Monitoring" to begin network analysis...
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-line"></div>
+                    <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); opacity: 0.5;">
+                        📈 Risk Score Trend
+                    </div>
+                </div>
+            </div>
+
+            <div class="side-panel">
+                <div class="panel">
+                    <h3>🚨 Security Alerts</h3>
+                    <div id="alertsFeed" style="max-height: 200px; overflow-y: auto;">
+                        <div style="text-align: center; padding: 20px; opacity: 0.7; font-size: 0.9rem;">
+                            No active alerts
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h3>📈 Threat Distribution</h3>
+                    <div id="threatStats">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                            <span>Normal:</span>
+                            <span id="normalCount">0</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                            <span>DDoS:</span>
+                            <span id="ddosCount">0</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                            <span>Port Scan:</span>
+                            <span id="scanCount">0</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                            <span>Malware:</span>
+                            <span id="malwareCount">0</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between;">
+                            <span>Brute Force:</span>
+                            <span id="bruteCount">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h3>⚙️ System Info</h3>
+                    <div style="font-size: 0.9rem;">
+                        <div style="margin-bottom: 8px;">
+                            <strong>Status:</strong> <span style="color: #2ed573;">Online</span>
+                        </div>
+                        <div style="margin-bottom: 8px;">
+                            <strong>AI Model:</strong> <span style="color: #00d4ff;">Active</span>
+                        </div>
+                        <div style="margin-bottom: 8px;">
+                            <strong>Monitoring:</strong> <span id="monitoringStatus" style="color: #ff4757;">Stopped</span>
+                        </div>
+                        <div>
+                            <strong>Uptime:</strong> <span id="uptime">00:00:00</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let isMonitoring = false;
+        let monitoringInterval;
+        let packetCount = 0;
+        let threatCount = 0;
+        let totalRisk = 0;
+        let threatStats = {
+            Normal: 0,
+            DDoS: 0,
+            Port_Scan: 0,
+            Malware: 0,
+            Brute_Force: 0
+        };
+        let startTime = Date.now();
+
+        const threatTypes = ['Normal', 'DDoS', 'Port_Scan', 'Malware', 'Brute_Force'];
+        const protocols = ['TCP', 'UDP', 'ICMP', 'HTTP', 'HTTPS'];
+        const flags = ['SYN', 'ACK', 'FIN', 'RST', 'PSH'];
+
+        function generateRandomIP() {
+            return `${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}`;
+        }
+
+        function getRiskLevel(score) {
+            if (score >= 80) return 'risk-high';
+            if (score >= 60) return 'risk-medium';
+            return 'risk-low';
+        }
+
+        function getThreatClass(threat) {
+            return `threat-${threat.toLowerCase().replace('_', '')}`;
+        }
+
+        function generatePacket() {
+            const threatType = Math.random() > 0.7 ? threatTypes[Math.floor(Math.random() * (threatTypes.length - 1)) + 1] : 'Normal';
+            const riskScore = threatType === 'Normal' ? Math.random() * 40 : 60 + Math.random() * 40;
+            
+            const packet = {
+                timestamp: new Date().toLocaleTimeString(),
+                source_ip: generateRandomIP(),
+                dest_ip: generateRandomIP(),
+                protocol: protocols[Math.floor(Math.random() * protocols.length)],
+                port: Math.floor(Math.random() * 65535) + 1,
+                packet_size: Math.floor(Math.random() * 1436) + 64,
+                flags: flags[Math.floor(Math.random() * flags.length)],
+                threat_type: threatType,
+                risk_score: Math.round(riskScore * 10) / 10
+            };
+
+            return packet;
+        }
+
+        function addPacketToFeed(packet) {
+            const feed = document.getElementById('packetFeed');
+            const packetElement = document.createElement('div');
+            packetElement.className = 'packet-item';
+            packetElement.innerHTML = `
+                <div class="packet-info">
+                    <div class="packet-source">${packet.source_ip} → ${packet.dest_ip}</div>
+                    <div class="packet-details">${packet.protocol} • Port ${packet.port} • ${packet.packet_size} bytes</div>
+                </div>
+                <div class="threat-badge ${getThreatClass(packet.threat_type)}">${packet.threat_type}</div>
+                <div class="risk-badge ${getRiskLevel(packet.risk_score)}">${packet.risk_score}</div>
+            `;
+
+            feed.insertBefore(packetElement, feed.firstChild);
+
+            // Keep only last 20 packets
+            while (feed.children.length > 20) {
+                feed.removeChild(feed.lastChild);
+            }
+
+            // Clear placeholder if exists
+            const placeholder = feed.querySelector('div[style*="text-align: center"]');
+            if (placeholder) {
+                placeholder.remove();
+            }
+        }
+
+        function addAlert(packet) {
+            if (packet.risk_score < 70) return;
+
+            const alertsFeed = document.getElementById('alertsFeed');
+            const alertElement = document.createElement('div');
+            alertElement.className = 'alert-item';
+            alertElement.innerHTML = `
+                <div class="alert-title">⚠️ ${packet.threat_type} Detected</div>
+                <div class="alert-details">Source: ${packet.source_ip} → Risk: ${packet.risk_score}</div>
+            `;
+
+            alertsFeed.insertBefore(alertElement, alertsFeed.firstChild);
+
+            // Keep only last 5 alerts
+            while (alertsFeed.children.length > 5) {
+                alertsFeed.removeChild(alertsFeed.lastChild);
+            }
+
+            // Clear placeholder if exists
+            const placeholder = alertsFeed.querySelector('div[style*="text-align: center"]');
+            if (placeholder) {
+                placeholder.remove();
+            }
+        }
+
+        function updateStats(packet) {
+            packetCount++;
+            if (packet.threat_type !== 'Normal') {
+                threatCount++;
+            }
+            totalRisk += packet.risk_score;
+
+            threatStats[packet.threat_type]++;
+
+            document.getElementById('packetCount').textContent = packetCount.toLocaleString();
+            document.getElementById('threatCount').textContent = threatCount;
+            document.getElementById('riskScore').textContent = Math.round((totalRisk / packetCount) * 10) / 10;
+
+            // Update threat distribution
+            document.getElementById('normalCount').textContent = threatStats.Normal;
+            document.getElementById('ddosCount').textContent = threatStats.DDoS;
+            document.getElementById('scanCount').textContent = threatStats.Port_Scan;
+            document.getElementById('malwareCount').textContent = threatStats.Malware;
+            document.getElementById('bruteCount').textContent = threatStats.Brute_Force;
+        }
+
+        function updateUptime() {
+            const elapsed = Math.floor((Date.now() - startTime) / 1000);
+            const hours = Math.floor(elapsed / 3600);
+            const minutes = Math.floor((elapsed % 3600) / 60);
+            const seconds = elapsed % 60;
+            document.getElementById('uptime').textContent = 
+                `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        function startMonitoring() {
+            if (isMonitoring) return;
+            
+            isMonitoring = true;
+            document.getElementById('monitoringStatus').textContent = 'Active';
+            document.getElementById('monitoringStatus').style.color = '#2ed573';
+
+            monitoringInterval = setInterval(() => {
+                const packet = generatePacket();
+                addPacketToFeed(packet);
+                updateStats(packet);
+                addAlert(packet);
+            }, Math.random() * 1000 + 500); // Random interval between 0.5-1.5 seconds
+
+            startTime = Date.now();
+            setInterval(updateUptime, 1000);
+        }
+
+        function stopMonitoring() {
+            if (!isMonitoring) return;
+            
+            isMonitoring = false;
+            clearInterval(monitoringInterval);
+            document.getElementById('monitoringStatus').textContent = 'Stopped';
+            document.getElementById('monitoringStatus').style.color = '#ff4757';
+        }
+
+        function clearData() {
+            packetCount = 0;
+            threatCount = 0;
+            totalRisk = 0;
+            threatStats = { Normal: 0, DDoS: 0, Port_Scan: 0, Malware: 0, Brute_Force: 0 };
+
+            document.getElementById('packetCount').textContent = '0';
+            document.getElementById('threatCount').textContent = '0';
+            document.getElementById('riskScore').textContent = '0';
+
+            document.getElementById('normalCount').textContent = '0';
+            document.getElementById('ddosCount').textContent = '0';
+            document.getElementById('scanCount').textContent = '0';
+            document.getElementById('malwareCount').textContent = '0';
+            document.getElementById('bruteCount').textContent = '0';
+
+            document.getElementById('packetFeed').innerHTML = '<div style="text-align: center; padding: 40px; opacity: 0.7;">Click "Start Monitoring" to begin network analysis...</div>';
+            document.getElementById('alertsFeed').innerHTML = '<div style="text-align: center; padding: 20px; opacity: 0.7; font-size: 0.9rem;">No active alerts</div>';
+        }
+
+        // Initialize
+        updateUptime();
+        setInterval(updateUptime, 1000);
+    </script>
+        </div>
+    </div>
+</body>
+</html>
